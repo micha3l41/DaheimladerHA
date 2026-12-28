@@ -9,7 +9,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.daheimlader import coordinator as coordinator_module
-from custom_components.daheimlader.const import DOMAIN
+from custom_components.daheimlader.const import DATA_INITIALIZED, DOMAIN
 
 SERIAL = "DL12345678"
 
@@ -119,5 +119,5 @@ def entry(wallbox: FakeWallbox) -> MockConfigEntry:
         domain=DOMAIN,
         title="DaheimLader",
         unique_id=SERIAL,
-        data={CONF_HOST: "127.0.0.1", CONF_PORT: wallbox.port},
+        data={CONF_HOST: "127.0.0.1", CONF_PORT: wallbox.port, DATA_INITIALIZED: True},
     )

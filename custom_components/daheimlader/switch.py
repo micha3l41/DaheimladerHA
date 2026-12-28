@@ -3,10 +3,8 @@
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
-from homeassistant.const import STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import STATE_CHARGING, STATE_READY
 from .coordinator import DaheimLaderConfigEntry, DaheimLaderCoordinator
@@ -52,7 +50,7 @@ class DaheimLaderChargingSwitch(DaheimLaderEntity, SwitchEntity):
         await self.coordinator.async_execute(self.coordinator.client.async_stop())
 
 
-class DaheimLaderSurplusSwitch(DaheimLaderEntity, SwitchEntity, RestoreEntity):
+class DaheimLaderSurplusSwitch(DaheimLaderEntity, SwitchEntity):
     """Let the integration control charging by solar surplus."""
 
     def __init__(
@@ -62,17 +60,6 @@ class DaheimLaderSurplusSwitch(DaheimLaderEntity, SwitchEntity, RestoreEntity):
         super().__init__(coordinator, SURPLUS)
         self._surplus = surplus
 
-    async def async_added_to_hass(self) -> None:
-        """Restore the last state."""
-        await super().async_added_to_hass()
-        if (state := await self.async_get_last_state()) and state.state == STATE_ON:
-            self._surplus.async_set_enabled(True)
-
-    @property
-    def available(self) -> bool:
-        """Stay switchable (and restorable) while the wallbox is offline."""
-        return True
-
     @property
     def is_on(self) -> bool:
         """Return whether surplus charging is active."""
@@ -80,10 +67,10 @@ class DaheimLaderSurplusSwitch(DaheimLaderEntity, SwitchEntity, RestoreEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Activate surplus charging."""
-        self._surplus.async_set_enabled(True)
+        await self._surplus.async_enable()
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        """Deactivate surplus charging and leave the wallbox as it is."""
-        self._surplus.async_set_enabled(False)
+        """Deactivate surplus charging and restore the previous settings."""
+        await self._surplus.async_disable()
         self.async_write_ha_state()

@@ -39,26 +39,24 @@
         "title": "Einstellungen",
         "data": {
           "scan_interval": "Abfrageintervall",
-          "grid_sensor": "Sensor für Netzbezug",
+          "grid_sensor": "Sensor für Netzbezug (optional)",
           "grid_inverted": "Vorzeichen des Netzsensors umkehren",
           "export_sensor": "Sensor für Einspeisung (optional)",
-          "solar_sensor": "Sensor für Solarleistung",
+          "solar_sensor": "Sensor für Solarleistung (optional)",
           "start_delay": "Startverzögerung",
           "stop_delay": "Stoppverzögerung"
         },
         "data_description": {
           "scan_interval": "Wie oft die Werte gelesen werden.",
-          "grid_sensor": "Aktuelle Leistung am Hausanschluss in W oder kW. Positiv ist Bezug, negativ Einspeisung. Ohne diesen Sensor ist Überschussladen nicht verfügbar.",
+          "grid_sensor": "Aktuelle Leistung am Hausanschluss in W oder kW. Positiv ist Bezug, negativ Einspeisung. Empfohlen für genaues Überschussladen.",
           "grid_inverted": "Einschalten, wenn dein Sensor Bezug negativ und Einspeisung positiv anzeigt.",
           "export_sensor": "Nur nötig, wenn der Netzsensor bei Einspeisung 0 statt eines negativen Werts anzeigt.",
-          "solar_sensor": "Aktuelle Leistung der PV-Anlage. Das Auto bekommt nie mehr als diese Leistung, damit kein Hausspeicher ins Auto entladen wird.",
+          "solar_sensor": "Aktuelle Leistung der PV-Anlage. Das Auto bekommt nie mehr als diese Leistung. Ohne Netzsensor zählt die gesamte Solarleistung als Überschuss, der Hausverbrauch bleibt dann unberücksichtigt.",
           "start_delay": "So lange muss der Überschuss reichen, bevor das Laden startet.",
           "stop_delay": "So lange lädt das Auto bei zu wenig Überschuss mit Mindeststrom weiter, bevor es stoppt."
-        }
+        },
+        "description": "Alle Sensoren sind optional. Ohne Sensoren lädt die Wallbox das Fahrzeug automatisch, sobald es angeschlossen wird. Mit mindestens einem Sensor erscheint der Schalter „Überschussladen“."
       }
-    },
-    "error": {
-      "grid_sensor_required": "Für Überschussladen wird der Netzsensor benötigt."
     }
   },
   "entity": {

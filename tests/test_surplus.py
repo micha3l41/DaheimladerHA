@@ -1,11 +1,9 @@
 """Tests for surplus charging."""
 
-from homeassistant.core import HomeAssistant, State
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 import pytest
-from pytest_homeassistant_custom_component.common import (
-    MockConfigEntry,
-    mock_restore_cache,
-)
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.daheimlader import surplus as surplus_module
 from custom_components.daheimlader.const import (
@@ -13,6 +11,7 @@ from custom_components.daheimlader.const import (
     CONF_GRID_INVERTED,
     CONF_GRID_SENSOR,
     CONF_SOLAR_SENSOR,
+    DATA_SURPLUS_RESTORE,
 )
 
 from .conftest import FakeWallbox
@@ -74,6 +73,12 @@ def _charging(wallbox: FakeWallbox, ampere: int, power: int) -> None:
         ({}, {GRID: ("unavailable", "W")}, None),
         ({}, {}, None),
         ({CONF_SOLAR_SENSOR: SOLAR}, {GRID: (0, "W")}, None),
+        ({CONF_GRID_SENSOR: None, CONF_SOLAR_SENSOR: SOLAR}, {SOLAR: (2, "kW")}, 2000),
+        (
+            {CONF_GRID_SENSOR: None, CONF_EXPORT_SENSOR: EXPORT},
+            {EXPORT: (5, "W")},
+            6905,
+        ),
     ],
 )
 async def test_available_power(
@@ -222,6 +227,7 @@ async def test_switched_off(
 ) -> None:
     """Nothing is controlled while surplus charging is off."""
     await _call(hass, "switch", "turn_off", "surplus_charging")
+    wallbox.writes.clear()
     _set(hass, GRID, -9000)
     for _ in range(3):
         await _poll(hass, surplus)
@@ -234,12 +240,58 @@ async def test_restored(
     hass: HomeAssistant, wallbox: FakeWallbox, surplus: MockConfigEntry
 ) -> None:
     """The switch keeps its state across a restart."""
-    entity_id = _entity_id(hass, "switch", "surplus_charging")
-    await hass.config_entries.async_unload(surplus.entry_id)
-    mock_restore_cache(hass, [State(entity_id, "on")])
-    await hass.config_entries.async_setup(surplus.entry_id)
+    await hass.config_entries.async_reload(surplus.entry_id)
     await hass.async_block_till_done()
+    assert _state(hass, "switch", "surplus_charging") == "on"
+    assert wallbox.writes == []
+
+
+async def test_takes_over_and_restores(
+    hass: HomeAssistant, wallbox: FakeWallbox, surplus: MockConfigEntry
+) -> None:
+    """Automatic charging is suspended and returns with the previous limit."""
+    await _call(hass, "switch", "turn_off", "surplus_charging")
+    wallbox.regs |= {91: 160, 93: 0}
+    await _poll(hass, surplus)
+    wallbox.writes.clear()
+
+    await _call(hass, "switch", "turn_on", "surplus_charging")
+    await _poll(hass, surplus)
+    assert wallbox.writes == [(93, 1)]
+    wallbox.regs[91] = 60
+    wallbox.writes.clear()
+
+    # The vehicle is plugged in, so it is charged right away.
+    await _call(hass, "switch", "turn_off", "surplus_charging")
+    assert wallbox.writes == [(91, 160), (95, 1), (93, 0)]
+    assert _state(hass, "switch", "surplus_charging") == "off"
+
+
+async def test_failed_restore_stays_on(
+    hass: HomeAssistant, wallbox: FakeWallbox, surplus: MockConfigEntry
+) -> None:
+    """If the wallbox cannot be reached, switching off reports an error."""
+    await wallbox.stop()
+    with pytest.raises(HomeAssistantError):
+        await _call(hass, "switch", "turn_off", "surplus_charging")
     assert surplus.runtime_data.surplus.enabled
+
+
+async def test_sensors_removed_while_on(
+    hass: HomeAssistant, wallbox: FakeWallbox, surplus: MockConfigEntry
+) -> None:
+    """Removing the sensors also returns to automatic charging."""
+    await _call(hass, "switch", "turn_off", "surplus_charging")
+    wallbox.regs[93] = 0
+    await _poll(hass, surplus)
+    await _call(hass, "switch", "turn_on", "surplus_charging")
+    await _poll(hass, surplus)
+    assert wallbox.regs[93] == 1
+    hass.config_entries.async_update_entry(surplus, options={})
+    await hass.config_entries.async_reload(surplus.entry_id)
+    await hass.async_block_till_done()
+    assert wallbox.regs[93] == 0
+    assert DATA_SURPLUS_RESTORE not in surplus.data
 
 
 async def test_not_configured(

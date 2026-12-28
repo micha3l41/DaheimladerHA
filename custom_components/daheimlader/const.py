@@ -88,15 +88,26 @@ ERRORS = {
     26: "start_failed",
 }
 
-MODES = {0: "plug_and_charge", 1: "authentication"}
+MODE_PLUG_AND_CHARGE = 0
+MODE_AUTHENTICATION = 1
+MODES = {
+    MODE_PLUG_AND_CHARGE: "plug_and_charge",
+    MODE_AUTHENTICATION: "authentication",
+}
 PHASES = {1: "single_phase", 3: "three_phase"}
 PHASE_SWITCH_STATES = {0: "standby", 1: "switching", 2: "completed"}
+
+# Entry data: set once the initial charging mode has been applied.
+DATA_INITIALIZED = "initialized"
+# Entry data: present while surplus charging is on, holds the settings to restore.
+DATA_SURPLUS_RESTORE = "surplus_restore"
 
 # Surplus charging
 CONF_GRID_SENSOR = "grid_sensor"
 CONF_GRID_INVERTED = "grid_inverted"
 CONF_EXPORT_SENSOR = "export_sensor"
 CONF_SOLAR_SENSOR = "solar_sensor"
+SURPLUS_SENSORS = (CONF_GRID_SENSOR, CONF_EXPORT_SENSOR, CONF_SOLAR_SENSOR)
 CONF_START_DELAY = "start_delay"
 CONF_STOP_DELAY = "stop_delay"
 

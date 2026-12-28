@@ -34,6 +34,10 @@ Den Ordner `custom_components/daheimlader` nach `config/custom_components/` kopi
 
 Abfrageintervall (Standard: 10 Sekunden) und Überschussladen stellst du über **Konfigurieren** ein, die Adresse über **⋮ → Neu konfigurieren**.
 
+### Anfangszustand: automatisch laden
+
+Bei der ersten Einrichtung stellt die Integration den **Lademodus** einmalig auf **Plug & Charge**. Die Wallbox lädt ein Fahrzeug dann automatisch, sobald es angeschlossen wird, auch wenn Home Assistant nicht läuft. Eine RFID-Karte ist dafür nicht nötig, es kann also jeder laden, der Zugang zur Wallbox hat. Wenn du das nicht möchtest, stelle den Lademodus auf **Authentifizierung**. Die Integration ändert ihn danach nur noch für das Überschussladen.
+
 ## Entitäten
 
 | Typ | Entität | Register |
@@ -50,7 +54,7 @@ Abfrageintervall (Standard: 10 Sekunden) und Überschussladen stellst du über *
 | Sensor | Zählerstand (für das Energie-Dashboard geeignet) | 28 |
 | Sensor | Geladene Energie, Ladezeit | 72, 78 |
 | Sensor | Phasenwechsel | 188 |
-| Schalter, Sensor | Überschussladen, Verfügbarer Überschuss (nur mit Netzsensor) | – |
+| Schalter, Sensor | Überschussladen, Verfügbarer Überschuss (nur mit mindestens einem Sensor) | – |
 | Sensor, anfangs deaktiviert | Maximaler/minimaler Strom Wallbox, maximaler Strom Kabel, RFID-Karte | 32–36, 54 |
 
 ### Verhalten beim Steuern
@@ -62,39 +66,41 @@ Abfrageintervall (Standard: 10 Sekunden) und Überschussladen stellst du über *
 
 ## PV-Überschussladen
 
+Überschussladen ist freiwillig und anfangs aus. Alle Sensoren sind optional; sobald einer ausgewählt ist, erscheint der Schalter **Überschussladen**.
+
 ### Einrichten
 
 1. **Einstellungen → Geräte & Dienste → DaheimLader → Konfigurieren** öffnen und die Sensoren auswählen:
 
    | Feld | Bedeutung |
    |---|---|
-   | Sensor für Netzbezug | Leistung am Hausanschluss, positiv bei Bezug, negativ bei Einspeisung. Pflicht für Überschussladen. |
+   | Sensor für Netzbezug | Leistung am Hausanschluss, positiv bei Bezug, negativ bei Einspeisung. Empfohlen. |
    | Vorzeichen umkehren | Einschalten, wenn dein Sensor es andersherum anzeigt. |
    | Sensor für Einspeisung | Nur nötig, wenn der Netzsensor bei Einspeisung 0 statt eines negativen Werts anzeigt. |
-   | Sensor für Solarleistung | Obergrenze für das Auto. So wird kein Hausspeicher ins Auto entladen. |
+   | Sensor für Solarleistung | Obergrenze für das Auto. So wird kein Hausspeicher ins Auto entladen. Ohne Netzsensor zählt die gesamte Solarleistung als Überschuss, der Hausverbrauch bleibt unberücksichtigt. |
    | Startverzögerung | So lange muss der Überschuss reichen, bevor das Laden startet (Standard: 2 Minuten). |
    | Stoppverzögerung | So lange lädt das Auto bei zu wenig Überschuss mit Mindeststrom weiter (Standard: 5 Minuten). |
 
    Auswählbar sind Sensoren der Geräteklasse „Leistung“ in W oder kW, keine Energiezähler in kWh.
 2. Auswahl **Phasen** passend zur Anlage einstellen. Mit 6 A Mindeststrom beginnt das Laden bei etwa **1,4 kW einphasig** und **4,1 kW dreiphasig**.
-3. Auswahl **Lademodus** auf **Authentifizierung** stellen. Bei Plug & Charge beginnt das Laden sonst schon beim Einstecken, und der Stopp-Befehl wirkt möglicherweise nicht.
-4. Schalter **Überschussladen** einschalten.
+3. Schalter **Überschussladen** einschalten.
+
+Beim Einschalten stellt die Integration den Lademodus auf **Authentifizierung**, damit das Laden nicht schon beim Einstecken beginnt. Beim Ausschalten stellt sie Lademodus und Ladestrom von vorher wieder her. War vorher Plug & Charge aktiv, lädt ein angeschlossenes Fahrzeug dann sofort. Schalte Überschussladen aus, bevor du die Integration entfernst.
 
 ### So wird geregelt
 
-`Verfügbarer Überschuss = Ladeleistung − Netzbezug + Einspeisung`, höchstens die Solarleistung.
+`Verfügbarer Überschuss = Ladeleistung − Netzbezug + Einspeisung`, höchstens die Solarleistung. Nicht ausgewählte Sensoren werden weggelassen.
 
 - Der Ladestrom folgt dem Überschuss in ganzen Ampere, höchstens alle 30 Sekunden.
 - Reicht der Überschuss nicht mehr, lädt das Auto während der Stoppverzögerung mit Mindeststrom weiter und bezieht dabei etwas Netzstrom.
 - Liefert ein Sensor keinen Wert, gilt der Überschuss als 0.
-- Solange **Überschussladen** an ist, überschreibt die Regelung Änderungen an **Laden** und **Ladestrom**. Schalte es aus, um sofort mit voller Leistung zu laden.
-- Beim Ausschalten bleibt die Wallbox im aktuellen Zustand. Ein laufender Ladevorgang läuft weiter.
+- Solange **Überschussladen** an ist, überschreibt die Regelung Änderungen an **Laden**, **Ladestrom** und **Lademodus**.
 - Ein Hausspeicher, der gerade lädt, hat Vorrang: Was in den Speicher fließt, zählt nicht als Überschuss.
 - Die Phasen werden nicht automatisch umgeschaltet.
 
 ### Alternative: eine andere Integration regelt
 
-Statt der eingebauten Regelung kann eine andere Integration die Entitäten **Laden** und **Ladestrom** steuern. Lass **Überschussladen** dann ausgeschaltet, sonst arbeiten beide gegeneinander. Die Namen in den Beispielen gelten für ein deutsches Home Assistant.
+Statt der eingebauten Regelung kann eine andere Integration die Entitäten **Laden** und **Ladestrom** steuern. Lass **Überschussladen** dann ausgeschaltet, sonst arbeiten beide gegeneinander, und stelle den Lademodus selbst auf **Authentifizierung**. Die Namen in den Beispielen gelten für ein deutsches Home Assistant.
 
 #### PV Excess Control
 

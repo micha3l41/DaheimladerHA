@@ -167,17 +167,11 @@ class DaheimLaderOptionsFlow(OptionsFlowWithReload):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Change polling and surplus charging."""
-        errors: dict[str, str] = {}
         if user_input is not None:
-            if CONF_GRID_SENSOR in user_input or not (
-                CONF_EXPORT_SENSOR in user_input or CONF_SOLAR_SENSOR in user_input
-            ):
-                return self.async_create_entry(data=user_input)
-            errors[CONF_GRID_SENSOR] = "grid_sensor_required"
+            return self.async_create_entry(data=user_input)
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                OPTIONS_SCHEMA, user_input or self.config_entry.options
+                OPTIONS_SCHEMA, self.config_entry.options
             ),
-            errors=errors,
         )
