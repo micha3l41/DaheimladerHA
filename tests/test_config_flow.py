@@ -44,7 +44,11 @@ async def test_reconfigure(
 ) -> None:
     """The address can be changed, but only for the same wallbox."""
     entry.add_to_hass(hass)
-    new = {CONF_HOST: "localhost", CONF_PORT: wallbox.port}
+    await wallbox.stop()
+    wallbox.port = 0
+    await wallbox.start()
+    new = {CONF_HOST: "127.0.0.1", CONF_PORT: wallbox.port}
+    assert entry.data[CONF_PORT] != wallbox.port
     result = await entry.start_reconfigure_flow(hass)
     result = await hass.config_entries.flow.async_configure(result["flow_id"], new)
     assert result["reason"] == "reconfigure_successful"
