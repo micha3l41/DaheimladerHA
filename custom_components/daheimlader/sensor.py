@@ -23,8 +23,9 @@ from homeassistant.helpers.typing import StateType
 
 from .api import WallboxData
 from .const import ERRORS, PHASE_SWITCH_STATES, STATES
-from .coordinator import DaheimLaderConfigEntry
+from .coordinator import DaheimLaderConfigEntry, DaheimLaderCoordinator
 from .entity import DaheimLaderEntity
+from .surplus import SurplusController
 
 PARALLEL_UPDATES = 0
 
@@ -161,6 +162,15 @@ SENSORS: tuple[DaheimLaderSensorDescription, ...] = (
     ),
 )
 
+SURPLUS_SENSOR = SensorEntityDescription(
+    key="surplus_power",
+    translation_key="surplus_power",
+    device_class=SensorDeviceClass.POWER,
+    state_class=SensorStateClass.MEASUREMENT,
+    native_unit_of_measurement=UnitOfPower.WATT,
+    suggested_display_precision=0,
+)
+
 PHASE_SWITCH_SENSOR = _enum(
     "phase_switch_state", PHASE_SWITCH_STATES, lambda data: data.phase_switch_state
 )
@@ -176,9 +186,12 @@ async def async_setup_entry(
     descriptions = list(SENSORS)
     if coordinator.data.phase_switch_state is not None:
         descriptions.append(PHASE_SWITCH_SENSOR)
-    async_add_entities(
+    entities: list[SensorEntity] = [
         DaheimLaderSensor(coordinator, description) for description in descriptions
-    )
+    ]
+    if coordinator.surplus:
+        entities.append(DaheimLaderSurplusSensor(coordinator, coordinator.surplus))
+    async_add_entities(entities)
 
 
 class DaheimLaderSensor(DaheimLaderEntity, SensorEntity):
@@ -190,3 +203,19 @@ class DaheimLaderSensor(DaheimLaderEntity, SensorEntity):
     def native_value(self) -> StateType:
         """Return the value."""
         return self.entity_description.value_fn(self.coordinator.data)
+
+
+class DaheimLaderSurplusSensor(DaheimLaderEntity, SensorEntity):
+    """The solar power available to the vehicle."""
+
+    def __init__(
+        self, coordinator: DaheimLaderCoordinator, surplus: SurplusController
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, SURPLUS_SENSOR)
+        self._surplus = surplus
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the available power."""
+        return self._surplus.available_power

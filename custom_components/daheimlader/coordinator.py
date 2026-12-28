@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import Awaitable
 from datetime import timedelta
 import logging
+from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_SCAN_INTERVAL
@@ -21,6 +22,9 @@ from .const import (
 )
 from .modbus import ModbusError
 
+if TYPE_CHECKING:
+    from .surplus import SurplusController
+
 _LOGGER = logging.getLogger(__name__)
 
 type DaheimLaderConfigEntry = ConfigEntry[DaheimLaderCoordinator]
@@ -30,6 +34,7 @@ class DaheimLaderCoordinator(DataUpdateCoordinator[WallboxData]):
     """Poll the wallbox and send commands."""
 
     config_entry: DaheimLaderConfigEntry
+    surplus: SurplusController | None = None
 
     def __init__(self, hass: HomeAssistant, entry: DaheimLaderConfigEntry) -> None:
         """Initialize the coordinator."""

@@ -11,6 +11,8 @@ from homeassistant.config_entries import (
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_SCAN_INTERVAL, UnitOfTime
 from homeassistant.core import callback
 from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -19,10 +21,20 @@ import voluptuous as vol
 
 from .api import DaheimLaderClient
 from .const import (
+    CONF_EXPORT_SENSOR,
+    CONF_GRID_INVERTED,
+    CONF_GRID_SENSOR,
+    CONF_SOLAR_SENSOR,
+    CONF_START_DELAY,
+    CONF_STOP_DELAY,
     DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_START_DELAY,
+    DEFAULT_STOP_DELAY,
     DOMAIN,
+    MAX_DELAY,
     MAX_SCAN_INTERVAL,
+    MIN_DELAY,
     MIN_SCAN_INTERVAL,
 )
 from .coordinator import DaheimLaderConfigEntry
@@ -37,20 +49,41 @@ USER_SCHEMA = vol.Schema(
     }
 )
 
+_POWER_SENSOR = EntitySelector(
+    EntitySelectorConfig(domain="sensor", device_class="power")
+)
+
+
+def _whole_number(minimum: int, maximum: int, unit: str) -> vol.All:
+    return vol.All(
+        NumberSelector(
+            NumberSelectorConfig(
+                min=minimum,
+                max=maximum,
+                step=1,
+                mode=NumberSelectorMode.BOX,
+                unit_of_measurement=unit,
+            )
+        ),
+        vol.Coerce(int),
+    )
+
+
 OPTIONS_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL): vol.All(
-            NumberSelector(
-                NumberSelectorConfig(
-                    min=MIN_SCAN_INTERVAL,
-                    max=MAX_SCAN_INTERVAL,
-                    step=1,
-                    mode=NumberSelectorMode.BOX,
-                    unit_of_measurement=UnitOfTime.SECONDS,
-                )
-            ),
-            vol.Coerce(int),
-        )
+        vol.Required(CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL): _whole_number(
+            MIN_SCAN_INTERVAL, MAX_SCAN_INTERVAL, UnitOfTime.SECONDS
+        ),
+        vol.Optional(CONF_GRID_SENSOR): _POWER_SENSOR,
+        vol.Required(CONF_GRID_INVERTED, default=False): bool,
+        vol.Optional(CONF_EXPORT_SENSOR): _POWER_SENSOR,
+        vol.Optional(CONF_SOLAR_SENSOR): _POWER_SENSOR,
+        vol.Required(CONF_START_DELAY, default=DEFAULT_START_DELAY): _whole_number(
+            MIN_DELAY, MAX_DELAY, UnitOfTime.MINUTES
+        ),
+        vol.Required(CONF_STOP_DELAY, default=DEFAULT_STOP_DELAY): _whole_number(
+            MIN_DELAY, MAX_DELAY, UnitOfTime.MINUTES
+        ),
     }
 )
 
@@ -133,12 +166,18 @@ class DaheimLaderOptionsFlow(OptionsFlowWithReload):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Change the polling interval."""
+        """Change polling and surplus charging."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            if CONF_GRID_SENSOR in user_input or not (
+                CONF_EXPORT_SENSOR in user_input or CONF_SOLAR_SENSOR in user_input
+            ):
+                return self.async_create_entry(data=user_input)
+            errors[CONF_GRID_SENSOR] = "grid_sensor_required"
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                OPTIONS_SCHEMA, self.config_entry.options
+                OPTIONS_SCHEMA, user_input or self.config_entry.options
             ),
+            errors=errors,
         )

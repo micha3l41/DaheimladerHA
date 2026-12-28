@@ -38,12 +38,27 @@
       "init": {
         "title": "Options",
         "data": {
-          "scan_interval": "Polling interval"
+          "scan_interval": "Polling interval",
+          "grid_sensor": "Grid import sensor",
+          "grid_inverted": "Invert sign of the grid sensor",
+          "export_sensor": "Grid export sensor (optional)",
+          "solar_sensor": "Solar power sensor",
+          "start_delay": "Start delay",
+          "stop_delay": "Stop delay"
         },
         "data_description": {
-          "scan_interval": "How often values are read."
+          "scan_interval": "How often values are read.",
+          "grid_sensor": "Current power at the grid connection in W or kW. Positive is import, negative is export. Without this sensor, surplus charging is not available.",
+          "grid_inverted": "Turn on if your sensor shows import as negative and export as positive.",
+          "export_sensor": "Only needed if the grid sensor shows 0 instead of a negative value while exporting.",
+          "solar_sensor": "Current power of the solar system. The vehicle never gets more than this, so that a home battery is not discharged into it.",
+          "start_delay": "How long the surplus must be sufficient before charging starts.",
+          "stop_delay": "How long charging continues at minimum current with too little surplus before it stops."
         }
       }
+    },
+    "error": {
+      "grid_sensor_required": "Surplus charging needs the grid sensor."
     }
   },
   "entity": {
@@ -168,11 +183,17 @@
           "switching": "Switching",
           "completed": "Completed"
         }
+      },
+      "surplus_power": {
+        "name": "Available surplus"
       }
     },
     "switch": {
       "charging": {
         "name": "Charging"
+      },
+      "surplus_charging": {
+        "name": "Surplus charging"
       }
     }
   },

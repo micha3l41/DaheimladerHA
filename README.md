@@ -2,7 +2,7 @@
 
 # DaheimLader für Home Assistant
 
-Bindet die Wallbox **DaheimLader Touch PRO** lokal per Modbus TCP in Home Assistant ein, ohne Cloud und ohne evcc. Die Integration liest die Messwerte, steuert das Laden und stellt die Entitäten bereit, die andere Integrationen für PV-Überschussladen brauchen.
+Bindet die Wallbox **DaheimLader Touch PRO** lokal per Modbus TCP in Home Assistant ein, ohne Cloud und ohne evcc. Die Integration liest die Messwerte, steuert das Laden und lädt auf Wunsch mit PV-Überschuss. Netzbezug und Solarleistung kommen dabei aus Sensoren, die du frei auswählst.
 
 > Inoffizielles Projekt, keine Verbindung zur DaheimLaden GmbH. Grundlage ist die Modbus/TCP-Spezifikation des Herstellers vom 28.07.2026.
 
@@ -32,7 +32,7 @@ Den Ordner `custom_components/daheimlader` nach `config/custom_components/` kopi
 1. **Einstellungen → Geräte & Dienste → Integration hinzufügen → DaheimLader**.
 2. IP-Adresse der Wallbox eingeben. Der Port ist normalerweise `502`.
 
-Das Abfrageintervall (Standard: 10 Sekunden) änderst du über **Konfigurieren**, die Adresse über **⋮ → Neu konfigurieren**.
+Abfrageintervall (Standard: 10 Sekunden) und Überschussladen stellst du über **Konfigurieren** ein, die Adresse über **⋮ → Neu konfigurieren**.
 
 ## Entitäten
 
@@ -50,6 +50,7 @@ Das Abfrageintervall (Standard: 10 Sekunden) änderst du über **Konfigurieren**
 | Sensor | Zählerstand (für das Energie-Dashboard geeignet) | 28 |
 | Sensor | Geladene Energie, Ladezeit | 72, 78 |
 | Sensor | Phasenwechsel | 188 |
+| Schalter, Sensor | Überschussladen, Verfügbarer Überschuss (nur mit Netzsensor) | – |
 | Sensor, anfangs deaktiviert | Maximaler/minimaler Strom Wallbox, maximaler Strom Kabel, RFID-Karte | 32–36, 54 |
 
 ### Verhalten beim Steuern
@@ -61,20 +62,41 @@ Das Abfrageintervall (Standard: 10 Sekunden) änderst du über **Konfigurieren**
 
 ## PV-Überschussladen
 
-Die Integration rechnet keinen Überschuss aus. Das übernimmt eine andere Integration, die den Netz- oder PV-Sensor auswertet und diese Entitäten steuert:
+### Einrichten
 
-| Aufgabe | Entität |
-|---|---|
-| Laden starten und stoppen | Schalter **Laden** |
-| Leistung anpassen | Zahl **Ladestrom** |
-| Aktuelle Ladeleistung | Sensor **Ladeleistung** |
-| Fahrzeug angeschlossen | Binärsensor **Ladekabel** |
+1. **Einstellungen → Geräte & Dienste → DaheimLader → Konfigurieren** öffnen und die Sensoren auswählen:
 
-Mit dem Mindeststrom von 6 A beginnt das Laden bei etwa **1,4 kW einphasig** und **4,1 kW dreiphasig**. Stelle die Auswahl **Phasen** passend zu deiner Anlage ein und trage in der Überschuss-Integration dieselbe Phasenzahl ein.
+   | Feld | Bedeutung |
+   |---|---|
+   | Sensor für Netzbezug | Leistung am Hausanschluss, positiv bei Bezug, negativ bei Einspeisung. Pflicht für Überschussladen. |
+   | Vorzeichen umkehren | Einschalten, wenn dein Sensor es andersherum anzeigt. |
+   | Sensor für Einspeisung | Nur nötig, wenn der Netzsensor bei Einspeisung 0 statt eines negativen Werts anzeigt. |
+   | Sensor für Solarleistung | Obergrenze für das Auto. So wird kein Hausspeicher ins Auto entladen. |
+   | Startverzögerung | So lange muss der Überschuss reichen, bevor das Laden startet (Standard: 2 Minuten). |
+   | Stoppverzögerung | So lange lädt das Auto bei zu wenig Überschuss mit Mindeststrom weiter (Standard: 5 Minuten). |
 
-Die Namen in den Beispielen gelten für ein deutsches Home Assistant. Deine Entitäts-IDs findest du auf der Geräteseite.
+   Auswählbar sind Sensoren der Geräteklasse „Leistung“ in W oder kW, keine Energiezähler in kWh.
+2. Auswahl **Phasen** passend zur Anlage einstellen. Mit 6 A Mindeststrom beginnt das Laden bei etwa **1,4 kW einphasig** und **4,1 kW dreiphasig**.
+3. Auswahl **Lademodus** auf **Authentifizierung** stellen. Bei Plug & Charge beginnt das Laden sonst schon beim Einstecken, und der Stopp-Befehl wirkt möglicherweise nicht.
+4. Schalter **Überschussladen** einschalten.
 
-### PV Excess Control
+### So wird geregelt
+
+`Verfügbarer Überschuss = Ladeleistung − Netzbezug + Einspeisung`, höchstens die Solarleistung.
+
+- Der Ladestrom folgt dem Überschuss in ganzen Ampere, höchstens alle 30 Sekunden.
+- Reicht der Überschuss nicht mehr, lädt das Auto während der Stoppverzögerung mit Mindeststrom weiter und bezieht dabei etwas Netzstrom.
+- Liefert ein Sensor keinen Wert, gilt der Überschuss als 0.
+- Solange **Überschussladen** an ist, überschreibt die Regelung Änderungen an **Laden** und **Ladestrom**. Schalte es aus, um sofort mit voller Leistung zu laden.
+- Beim Ausschalten bleibt die Wallbox im aktuellen Zustand. Ein laufender Ladevorgang läuft weiter.
+- Ein Hausspeicher, der gerade lädt, hat Vorrang: Was in den Speicher fließt, zählt nicht als Überschuss.
+- Die Phasen werden nicht automatisch umgeschaltet.
+
+### Alternative: eine andere Integration regelt
+
+Statt der eingebauten Regelung kann eine andere Integration die Entitäten **Laden** und **Ladestrom** steuern. Lass **Überschussladen** dann ausgeschaltet, sonst arbeiten beide gegeneinander. Die Namen in den Beispielen gelten für ein deutsches Home Assistant.
+
+#### PV Excess Control
 
 [PV Excess Control](https://github.com/InventoCasa/PV-Excess-Control) wird über die Oberfläche eingerichtet. Lege ein Gerät mit dynamischem Strom an:
 
@@ -86,7 +108,7 @@ Die Namen in den Beispielen gelten für ein deutsches Home Assistant. Deine Enti
 | Current Step | `1.0` |
 | Phases | `1` oder `3`, wie an der Wallbox eingestellt |
 
-### Solar Optimizer
+#### Solar Optimizer
 
 [Solar Optimizer](https://github.com/jmcollin78/solar_optimizer) braucht für ein Gerät mit variabler Leistung diese Angaben (Beispiel einphasig):
 

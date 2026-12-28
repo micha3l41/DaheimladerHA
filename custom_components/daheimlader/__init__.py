@@ -3,7 +3,9 @@
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
+from .const import CONF_GRID_SENSOR
 from .coordinator import DaheimLaderConfigEntry, DaheimLaderCoordinator
+from .surplus import SurplusController
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,
@@ -23,6 +25,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: DaheimLaderConfigEntry) 
         await coordinator.client.async_close()
         raise
     entry.runtime_data = coordinator
+    if entry.options.get(CONF_GRID_SENSOR):
+        coordinator.surplus = SurplusController(coordinator)
+        entry.async_on_unload(
+            coordinator.async_add_listener(coordinator.surplus.async_handle_update)
+        )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

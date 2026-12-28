@@ -91,3 +91,24 @@ ERRORS = {
 MODES = {0: "plug_and_charge", 1: "authentication"}
 PHASES = {1: "single_phase", 3: "three_phase"}
 PHASE_SWITCH_STATES = {0: "standby", 1: "switching", 2: "completed"}
+
+# Surplus charging
+CONF_GRID_SENSOR = "grid_sensor"
+CONF_GRID_INVERTED = "grid_inverted"
+CONF_EXPORT_SENSOR = "export_sensor"
+CONF_SOLAR_SENSOR = "solar_sensor"
+CONF_START_DELAY = "start_delay"
+CONF_STOP_DELAY = "stop_delay"
+
+DEFAULT_START_DELAY = 2
+DEFAULT_STOP_DELAY = 5
+MIN_DELAY = 1
+MAX_DELAY = 60
+
+# Vehicle and meters need time to follow a new current limit.
+SURPLUS_ADJUST_INTERVAL = 30.0
+NOMINAL_VOLTAGE = 230.0
+# Phases below this current are regarded as unused by the vehicle.
+ACTIVE_PHASE_CURRENT = 1.0
+# States with a connected vehicle in which charging can be started.
+STARTABLE_STATES = (2, 5, 6)
