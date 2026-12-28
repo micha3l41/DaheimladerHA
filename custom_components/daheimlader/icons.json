@@ -1,0 +1,39 @@
+{
+  "entity": {
+    "number": {
+      "current_limit": {
+        "default": "mdi:current-ac"
+      }
+    },
+    "select": {
+      "mode": {
+        "default": "mdi:card-account-details-outline"
+      },
+      "phases": {
+        "default": "mdi:sine-wave"
+      }
+    },
+    "sensor": {
+      "state": {
+        "default": "mdi:ev-station"
+      },
+      "error": {
+        "default": "mdi:alert-circle-outline",
+        "state": {
+          "none": "mdi:check-circle-outline"
+        }
+      },
+      "card_id": {
+        "default": "mdi:card-account-details"
+      },
+      "phase_switch_state": {
+        "default": "mdi:swap-horizontal"
+      }
+    },
+    "switch": {
+      "charging": {
+        "default": "mdi:ev-plug-type2"
+      }
+    }
+  }
+}

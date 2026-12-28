@@ -1,0 +1,190 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect DaheimLader",
+        "data": {
+          "host": "IP address or hostname",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Address of the wallbox in your network. Assign it a fixed IP address in your router.",
+          "port": "Modbus TCP port, normally 502."
+        }
+      },
+      "reconfigure": {
+        "title": "Change address",
+        "data": {
+          "host": "IP address or hostname",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Address of the wallbox in your network. Assign it a fixed IP address in your router.",
+          "port": "Modbus TCP port, normally 502."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No Modbus connection. Check the address, port and firmware, and whether another system such as evcc is connected."
+    },
+    "abort": {
+      "already_configured": "This wallbox is already configured.",
+      "reconfigure_successful": "The address was changed.",
+      "wrong_device": "A different wallbox answers at this address."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "scan_interval": "Polling interval"
+        },
+        "data_description": {
+          "scan_interval": "How often values are read."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "cable": {
+        "name": "Charging cable"
+      }
+    },
+    "number": {
+      "current_limit": {
+        "name": "Charging current"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Charging mode",
+        "state": {
+          "plug_and_charge": "Plug & Charge",
+          "authentication": "Authentication"
+        }
+      },
+      "phases": {
+        "name": "Phases",
+        "state": {
+          "single_phase": "Single-phase",
+          "three_phase": "Three-phase"
+        }
+      }
+    },
+    "sensor": {
+      "state": {
+        "name": "Charging state",
+        "state": {
+          "standby": "Standby",
+          "connected": "Connected",
+          "ready": "Waiting for vehicle",
+          "charging": "Charging",
+          "start_failed": "Start failed",
+          "finished": "Finished",
+          "system_error": "System error",
+          "scheduled": "Scheduled",
+          "firmware_upgrade": "Firmware upgrade",
+          "powering_on": "Powering on"
+        }
+      },
+      "error": {
+        "name": "Error",
+        "state": {
+          "none": "No error",
+          "cp_voltage": "CP voltage error",
+          "emergency_stop": "Emergency stop pressed",
+          "undervoltage": "Undervoltage",
+          "overvoltage": "Overvoltage",
+          "overtemperature": "Overtemperature",
+          "meter": "Meter error",
+          "leakage": "Grounding or leakage fault",
+          "short_circuit": "Output short circuit",
+          "overcurrent": "Overcurrent",
+          "vehicle_not_charging": "Vehicle not charging",
+          "vehicle_not_recognized": "Vehicle not recognized",
+          "relay_stuck": "Relay stuck",
+          "leakage_tester": "Leakage tester defective",
+          "pe_fault": "PE fault",
+          "start_failed": "Start failed"
+        }
+      },
+      "power": {
+        "name": "Charging power"
+      },
+      "power_l1": {
+        "name": "Power L1"
+      },
+      "current_l1": {
+        "name": "Current L1"
+      },
+      "voltage_l1": {
+        "name": "Voltage L1"
+      },
+      "power_l2": {
+        "name": "Power L2"
+      },
+      "current_l2": {
+        "name": "Current L2"
+      },
+      "voltage_l2": {
+        "name": "Voltage L2"
+      },
+      "power_l3": {
+        "name": "Power L3"
+      },
+      "current_l3": {
+        "name": "Current L3"
+      },
+      "voltage_l3": {
+        "name": "Voltage L3"
+      },
+      "energy_total": {
+        "name": "Total energy"
+      },
+      "session_energy": {
+        "name": "Session energy"
+      },
+      "session_time": {
+        "name": "Session duration"
+      },
+      "max_current": {
+        "name": "Maximum wallbox current"
+      },
+      "min_current": {
+        "name": "Minimum wallbox current"
+      },
+      "cable_max_current": {
+        "name": "Maximum cable current"
+      },
+      "card_id": {
+        "name": "RFID card"
+      },
+      "phase_switch_state": {
+        "name": "Phase switching",
+        "state": {
+          "standby": "Standby",
+          "switching": "Switching",
+          "completed": "Completed"
+        }
+      }
+    },
+    "switch": {
+      "charging": {
+        "name": "Charging"
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Error reading the wallbox: {error}"
+    },
+    "command_failed": {
+      "message": "The command to the wallbox failed: {error}"
+    },
+    "phase_switch_active": {
+      "message": "A phase change is already in progress. Please wait until it has finished."
+    }
+  }
+}

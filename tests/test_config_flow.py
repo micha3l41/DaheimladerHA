@@ -1,0 +1,67 @@
+"""Tests for the config flow."""
+
+from homeassistant.config_entries import SOURCE_USER
+from homeassistant.const import CONF_HOST, CONF_PORT, CONF_SCAN_INTERVAL
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.daheimlader.const import DOMAIN
+
+from .conftest import SERIAL, FakeWallbox
+
+
+async def test_user(hass: HomeAssistant, wallbox: FakeWallbox) -> None:
+    """A failed connection can be corrected; a second setup is refused."""
+    data = {CONF_HOST: "127.0.0.1", CONF_PORT: wallbox.port}
+    await wallbox.stop()
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], data)
+    assert result["errors"] == {"base": "cannot_connect"}
+
+    await wallbox.start()
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], data)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == data
+    assert result["result"].unique_id == SERIAL
+    await hass.async_block_till_done()
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}, data=data
+    )
+    assert result["reason"] == "already_configured"
+
+
+async def test_reconfigure(
+    hass: HomeAssistant, wallbox: FakeWallbox, entry: MockConfigEntry
+) -> None:
+    """The address can be changed, but only for the same wallbox."""
+    entry.add_to_hass(hass)
+    new = {CONF_HOST: "localhost", CONF_PORT: wallbox.port}
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], new)
+    assert result["reason"] == "reconfigure_successful"
+    assert dict(entry.data) == new
+    await hass.async_block_till_done()
+
+    wallbox.regs[38] = ord("X")
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], new)
+    assert result["reason"] == "wrong_device"
+
+
+async def test_options(
+    hass: HomeAssistant, wallbox: FakeWallbox, entry: MockConfigEntry
+) -> None:
+    """The polling interval is applied."""
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_SCAN_INTERVAL: 30}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.runtime_data.update_interval.total_seconds() == 30

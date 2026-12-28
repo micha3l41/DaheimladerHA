@@ -1,0 +1,190 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DaheimLader verbinden",
+        "data": {
+          "host": "IP-Adresse oder Hostname",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Adresse der Wallbox in deinem Netzwerk. Vergib ihr im Router eine feste IP-Adresse.",
+          "port": "Modbus-TCP-Port, normalerweise 502."
+        }
+      },
+      "reconfigure": {
+        "title": "Adresse ändern",
+        "data": {
+          "host": "IP-Adresse oder Hostname",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Adresse der Wallbox in deinem Netzwerk. Vergib ihr im Router eine feste IP-Adresse.",
+          "port": "Modbus-TCP-Port, normalerweise 502."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Keine Modbus-Verbindung. Prüfe Adresse, Port und Firmware und ob ein anderes System wie evcc verbunden ist."
+    },
+    "abort": {
+      "already_configured": "Diese Wallbox ist bereits eingerichtet.",
+      "reconfigure_successful": "Die Adresse wurde geändert.",
+      "wrong_device": "Unter dieser Adresse antwortet eine andere Wallbox."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einstellungen",
+        "data": {
+          "scan_interval": "Abfrageintervall"
+        },
+        "data_description": {
+          "scan_interval": "Wie oft die Werte gelesen werden."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "cable": {
+        "name": "Ladekabel"
+      }
+    },
+    "number": {
+      "current_limit": {
+        "name": "Ladestrom"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Lademodus",
+        "state": {
+          "plug_and_charge": "Plug & Charge",
+          "authentication": "Authentifizierung"
+        }
+      },
+      "phases": {
+        "name": "Phasen",
+        "state": {
+          "single_phase": "1-phasig",
+          "three_phase": "3-phasig"
+        }
+      }
+    },
+    "sensor": {
+      "state": {
+        "name": "Ladezustand",
+        "state": {
+          "standby": "Bereit",
+          "connected": "Verbunden",
+          "ready": "Wartet auf Fahrzeug",
+          "charging": "Lädt",
+          "start_failed": "Start fehlgeschlagen",
+          "finished": "Ladung beendet",
+          "system_error": "Systemfehler",
+          "scheduled": "Terminladung",
+          "firmware_upgrade": "Firmware-Upgrade",
+          "powering_on": "Startet"
+        }
+      },
+      "error": {
+        "name": "Fehler",
+        "state": {
+          "none": "Kein Fehler",
+          "cp_voltage": "CP-Spannungsfehler",
+          "emergency_stop": "Not-Aus gedrückt",
+          "undervoltage": "Unterspannung",
+          "overvoltage": "Überspannung",
+          "overtemperature": "Übertemperatur",
+          "meter": "Zählerfehler",
+          "leakage": "Fehlerhafte Erdung/Leckage",
+          "short_circuit": "Ausgangskurzschluss",
+          "overcurrent": "Überstrom",
+          "vehicle_not_charging": "Fahrzeug lädt nicht",
+          "vehicle_not_recognized": "Fahrzeug nicht erkannt",
+          "relay_stuck": "Relais klebt",
+          "leakage_tester": "Leckageprüfgerät defekt",
+          "pe_fault": "PE-Fehler",
+          "start_failed": "Start fehlgeschlagen"
+        }
+      },
+      "power": {
+        "name": "Ladeleistung"
+      },
+      "power_l1": {
+        "name": "Leistung L1"
+      },
+      "current_l1": {
+        "name": "Strom L1"
+      },
+      "voltage_l1": {
+        "name": "Spannung L1"
+      },
+      "power_l2": {
+        "name": "Leistung L2"
+      },
+      "current_l2": {
+        "name": "Strom L2"
+      },
+      "voltage_l2": {
+        "name": "Spannung L2"
+      },
+      "power_l3": {
+        "name": "Leistung L3"
+      },
+      "current_l3": {
+        "name": "Strom L3"
+      },
+      "voltage_l3": {
+        "name": "Spannung L3"
+      },
+      "energy_total": {
+        "name": "Zählerstand"
+      },
+      "session_energy": {
+        "name": "Geladene Energie"
+      },
+      "session_time": {
+        "name": "Ladezeit"
+      },
+      "max_current": {
+        "name": "Maximaler Strom Wallbox"
+      },
+      "min_current": {
+        "name": "Minimaler Strom Wallbox"
+      },
+      "cable_max_current": {
+        "name": "Maximaler Strom Kabel"
+      },
+      "card_id": {
+        "name": "RFID-Karte"
+      },
+      "phase_switch_state": {
+        "name": "Phasenwechsel",
+        "state": {
+          "standby": "Bereit",
+          "switching": "Wechsel aktiv",
+          "completed": "Abgeschlossen"
+        }
+      }
+    },
+    "switch": {
+      "charging": {
+        "name": "Laden"
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Fehler beim Lesen der Wallbox: {error}"
+    },
+    "command_failed": {
+      "message": "Der Befehl an die Wallbox ist fehlgeschlagen: {error}"
+    },
+    "phase_switch_active": {
+      "message": "Es läuft bereits ein Phasenwechsel. Bitte warte, bis er abgeschlossen ist."
+    }
+  }
+}
